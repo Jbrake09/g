@@ -1,5 +1,6 @@
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
+local CollectionService = game:GetService("CollectionService")
 local localPlayer = Players.LocalPlayer
 local Camera = workspace.CurrentCamera
 
@@ -19,7 +20,13 @@ local Corporation = {
 local Hostile = { ["Patient"] = true, ["Hostile Forces"] = true }
 local Neutral = { ["Zeta Labs"] = true, ["Medical Staff"] = true, ["Technical Staff"] = true }
 
-local function hasTag(inst, tag) return inst and inst:HasTag(tag) end
+local function hasTag(inst, tag)
+    if not inst then return false end
+    local ok, res = pcall(function()
+        return CollectionService:HasTag(inst, tag)
+    end)
+    return ok and res == true
+end
 
 local function isMutant(player)
     local c = player.Character
@@ -69,7 +76,9 @@ local function isValidTarget(player)
     return false
 end
 
-local function isPartIgnored(part) return hasTag(part, "WeaponIgnore") end
+local function isPartIgnored(part)
+    return hasTag(part, "WeaponIgnore")
+end
 
 local function isVisible(targetPart)
     local char = localPlayer.Character
