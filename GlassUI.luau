@@ -2,29 +2,29 @@
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
-local Lighting = game:GetService("Lighting")
+local HttpService = game:GetService("HttpService")
 
 local rgb = Color3.fromRGB
 local Library = {}
 
 Library.Themes = {
-	Frost = { -- soft glass over a blurred world
-		top = rgb(125,175,215), bottom = rgb(35,55,90), card = rgb(225,242,255),
-		text = rgb(245,250,255), muted = rgb(195,212,228), accent = rgb(232,245,255), onAccent = rgb(25,45,70),
-		stroke = rgb(220,238,255), strokeAlpha = 0.6, strokeSize = 1,
-		windowAlpha = 0.25, cardAlpha = 0.86, radius = 16, blur = 18, font = Enum.Font.GothamMedium,
+	Glass = { -- Apple-style smoked glass
+		top = rgb(72,78,92), bottom = rgb(22,24,32), card = rgb(255,255,255),
+		text = rgb(250,250,252), muted = rgb(180,184,196), accent = rgb(10,132,255), onAccent = rgb(255,255,255),
+		stroke = rgb(255,255,255), strokeAlpha = 0.55, strokeSize = 1, sheen = true,
+		windowAlpha = 0.2, cardAlpha = 0.91, radius = 18, font = Enum.Font.BuilderSansMedium,
 	},
-	Neon = { -- sharp cyberpunk terminal
-		top = rgb(22,8,38), bottom = rgb(4,4,10), card = rgb(20,12,34),
-		text = rgb(80,255,240), muted = rgb(190,110,220), accent = rgb(255,35,160), onAccent = rgb(255,255,255),
-		stroke = rgb(0,240,255), strokeAlpha = 0.15, strokeSize = 2,
-		windowAlpha = 0.02, cardAlpha = 0, radius = 0, blur = 0, font = Enum.Font.Code,
+	Material = { -- Google Material You
+		top = rgb(254,247,255), bottom = rgb(247,242,250), card = rgb(232,222,248),
+		text = rgb(29,27,32), muted = rgb(73,69,79), accent = rgb(103,80,164), onAccent = rgb(255,255,255),
+		stroke = rgb(121,116,126), strokeAlpha = 1, strokeSize = 1,
+		windowAlpha = 0, cardAlpha = 0.35, radius = 20, font = Enum.Font.BuilderSansMedium,
 	},
-	Sakura = { -- bright, round and bubbly
-		top = rgb(255,247,250), bottom = rgb(255,205,222), card = rgb(255,255,255),
-		text = rgb(95,45,70), muted = rgb(165,110,135), accent = rgb(240,90,140), onAccent = rgb(255,255,255),
-		stroke = rgb(245,150,185), strokeAlpha = 0.35, strokeSize = 2,
-		windowAlpha = 0, cardAlpha = 0.1, radius = 24, blur = 0, font = Enum.Font.FredokaOne,
+	Fluent = { -- Windows 11
+		top = rgb(36,36,40), bottom = rgb(30,30,34), card = rgb(52,52,56),
+		text = rgb(255,255,255), muted = rgb(175,175,180), accent = rgb(96,205,255), onAccent = rgb(0,30,50),
+		stroke = rgb(100,100,106), strokeAlpha = 0.45, strokeSize = 1,
+		windowAlpha = 0, cardAlpha = 0.15, radius = 6, font = Enum.Font.BuilderSans,
 	},
 }
 
@@ -53,7 +53,7 @@ end
 
 function Library:CreateWindow(config)
 	config = config or {}
-	local W = { theme = self.Themes[config.Theme] or self.Themes.Frost, toggleKey = config.ToggleKey or Enum.KeyCode.RightShift }
+	local W = { theme = self.Themes[config.Theme] or self.Themes.Glass, toggleKey = config.ToggleKey or Enum.KeyCode.RightShift }
 	local binds, connections, tabs = {}, {}, {}
 	local drag, listening, current
 
@@ -67,6 +67,10 @@ function Library:CreateWindow(config)
 	end
 	local function outline(o)
 		local s = make("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, o)
+		local g = make("UIGradient", { Rotation = 60 }, s)
+		bind(function(t)
+			g.Transparency = t.sheen and NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.5, 0.8), NumberSequenceKeypoint.new(1, 0.3) }) or NumberSequence.new(0)
+		end)
 		bind(function(t) s.Color = t.stroke; s.Transparency = t.strokeAlpha; s.Thickness = t.strokeSize end)
 	end
 	local function text(parent, str, size, class, key)
@@ -103,34 +107,96 @@ function Library:CreateWindow(config)
 
 	local gui = make("ScreenGui", { Name = "GlassUI", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling },
 		Players.LocalPlayer:WaitForChild("PlayerGui"))
-	local blur = make("BlurEffect", { Name = "GlassUIBlur", Size = 0 }, Lighting)
 
 	local main = make("Frame", {
-		Size = UDim2.fromOffset(540, 370), AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = Color3.new(1, 1, 1),
+		Size = UDim2.fromOffset(540, 370), BackgroundColor3 = Color3.new(1, 1, 1),
 	}, gui)
 	round(main); outline(main)
 	local gradient = make("UIGradient", { Rotation = 70 }, main)
 	local scale = make("UIScale", {}, main)
 	local view = workspace.CurrentCamera.ViewportSize
 	scale.Scale = math.min(1, view.X / 580, view.Y / 420) -- fits phones
+	main.Position = UDim2.new(0.5, -270 * scale.Scale, 0.5, -185 * scale.Scale)
+	function W:SetScale(n) scale.Scale = math.clamp(n, 0.5, 1.5) end
+	function W:SetSize(x, y) main.Size = UDim2.fromOffset(math.clamp(x, 420, 1000), math.clamp(y, 280, 700)) end
+	function W:SetToggleKey(k) W.toggleKey = k end
+	local grip = make("TextButton", { Text = "◢", TextSize = 14, BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -2, 1, -2), Size = UDim2.fromOffset(24, 24), ZIndex = 5 }, main)
+	bind(function(t) grip.TextColor3 = t.muted end)
+	grip.InputBegan:Connect(function(i)
+		if not isPress(i) then return end
+		local start, w, h = i.Position, main.Size.X.Offset, main.Size.Y.Offset
+		drag = function(p)
+			local d = (p - start) / scale.Scale
+			W:SetSize(w + d.X, h + d.Y)
+		end
+	end)
 
-	local function showBlur() blur.Size = main.Visible and W.theme.blur or 0 end
 	bind(function(t)
 		gradient.Color = ColorSequence.new(t.top, t.bottom)
 		main.BackgroundTransparency = t.windowAlpha
-		showBlur()
 	end)
 
 	local bar = make("Frame", { Size = UDim2.new(1, 0, 0, 42), BackgroundTransparency = 1, Active = true }, main)
-	local title = text(bar, config.Title or "GlassUI", UDim2.new(1, -60, 1, 0))
+	local title = text(bar, config.Title or "GlassUI", UDim2.new(1, -230, 1, 0))
 	title.Position = UDim2.fromOffset(16, 0); title.TextSize = 18
 	local hide = button(bar, "–", UDim2.fromOffset(30, 28))
 	hide.Position = UDim2.new(1, -40, 0, 7)
 	local opener = button(gui, "Open UI", UDim2.fromOffset(90, 34))
 	opener.Position = UDim2.new(0, 12, 0.5, 0); opener.Visible = false
 
-	local function setVisible(v) main.Visible = v; opener.Visible = not v; showBlur() end
+	local search = text(bar, "", UDim2.fromOffset(150, 28), "TextBox")
+	search.PlaceholderText = "Search..."; search.ClearTextOnFocus = false
+	search.Position = UDim2.new(1, -198, 0, 7); search.TextXAlignment = Enum.TextXAlignment.Center
+	round(search); outline(search)
+	local function filter()
+		if not current then return end
+		local q = string.lower(search.Text)
+		for _, item in ipairs(current:GetChildren()) do
+			if item:IsA("GuiObject") then
+				local found = q == ""
+				local all = item:GetDescendants(); table.insert(all, item)
+				for _, d in ipairs(all) do
+					if (d:IsA("TextLabel") or d:IsA("TextButton")) and string.find(string.lower(d.Text), q, 1, true) then found = true end
+				end
+				item.Visible = found
+			end
+		end
+	end
+	search:GetPropertyChangedSignal("Text"):Connect(filter)
+
+	local flags = {}
+	function W:GetConfig()
+		local data = {}
+		for name, api in pairs(flags) do data[name] = api:Get() end
+		return HttpService:JSONEncode(data)
+	end
+	function W:LoadConfig(json)
+		local ok, data = pcall(HttpService.JSONDecode, HttpService, json)
+		if not ok or type(data) ~= "table" then return false end
+		for name, v in pairs(data) do if flags[name] then flags[name]:Set(v) end end
+		return true
+	end
+
+	function W:Dialog(heading, body, onYes)
+		local first = #binds
+		local shade = make("TextButton", { Text = "", AutoButtonColor = false, Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.45, ZIndex = 10 }, main)
+		round(shade)
+		local box = card(shade)
+		box.Size = UDim2.fromOffset(300, 0); box.AnchorPoint = Vector2.new(0.5, 0.5); box.Position = UDim2.fromScale(0.5, 0.5)
+		pad(box, 14); list(box, 8)
+		box.BackgroundColor3 = W.theme.bottom; box.BackgroundTransparency = 0
+		text(box, heading, UDim2.new(1, 0, 0, 22)).TextSize = 18
+		text(box, body, UDim2.new(1, 0, 0, 0), nil, "muted").AutomaticSize = Enum.AutomaticSize.Y
+		local yes = button(box, "Confirm", UDim2.new(1, 0, 0, 32))
+		local no = button(box, "Cancel", UDim2.new(1, 0, 0, 32))
+		yes.Activated:Connect(function() shade:Destroy(); if onYes then task.spawn(onYes) end end)
+		no.Activated:Connect(function() shade:Destroy() end)
+		while #binds > first do table.remove(binds) end
+	end
+
+	local function setVisible(v) main.Visible = v; opener.Visible = not v end
 	hide.Activated:Connect(function() setVisible(false) end)
 	opener.Activated:Connect(function() setVisible(true) end)
 
@@ -186,7 +252,7 @@ function Library:CreateWindow(config)
 
 	function W:Destroy()
 		for _, c in ipairs(connections) do c:Disconnect() end
-		blur:Destroy(); gui:Destroy()
+		gui:Destroy()
 	end
 
 	function W:Tab(name)
@@ -200,6 +266,7 @@ function Library:CreateWindow(config)
 		local function select()
 			current = page
 			for _, t in ipairs(tabs) do t.page.Visible = t.page == page; t.paint() end
+			filter()
 		end
 		table.insert(tabs, { page = page, paint = paintTab })
 		tabButton.Activated:Connect(select)
@@ -235,12 +302,20 @@ function Library:CreateWindow(config)
 		function Tab:Toggle(str, default, cb)
 			local value = default == true
 			local f = row(str)
-			local b, paint = button(f, "", UDim2.new(1, 0, 0, 28), function() return value end)
+			local b = make("TextButton", { Text = "", AutoButtonColor = false, Size = UDim2.fromOffset(48, 26) }, f)
+			local knob = make("Frame", { Size = UDim2.fromOffset(20, 20), BorderSizePixel = 0 }, b)
+			for _, o in ipairs({ b, knob }) do make("UICorner", { CornerRadius = UDim.new(1, 0) }, o) end
+			local function paint()
+				b.BackgroundColor3 = value and W.theme.accent or W.theme.muted
+				knob.BackgroundColor3 = value and W.theme.onAccent or Color3.new(1, 1, 1)
+				TweenService:Create(knob, TweenInfo.new(0.15), { Position = UDim2.fromOffset(value and 25 or 3, 3) }):Play()
+			end
+			bind(paint)
 			local api = {}
-			function api:Set(v) value = v == true; b.Text = value and "ON" or "OFF"; paint(); run(cb, value) end
+			function api:Set(v) value = v == true; paint(); run(cb, value) end
 			function api:Get() return value end
-			b.Text = value and "ON" or "OFF"
 			b.Activated:Connect(function() api:Set(not value) end)
+			flags[str] = api
 			return api
 		end
 
@@ -271,7 +346,9 @@ function Library:CreateWindow(config)
 		end
 
 		function Tab:Slider(str, min, max, default, cb, step)
-			return slider(row(), str, min, max, default or min, step or 1, cb)
+			local api = slider(row(), str, min, max, default or min, step or 1, cb)
+			flags[str] = api
+			return api
 		end
 
 		function Tab:Progress(str, percent)
@@ -296,7 +373,8 @@ function Library:CreateWindow(config)
 			outline(box); round(box)
 			box.TextXAlignment = Enum.TextXAlignment.Center
 			box.FocusLost:Connect(function(enter) run(cb, box.Text, enter) end)
-			return { Set = function(_, v) box.Text = v end, Get = function() return box.Text end }
+			flags[str] = { Set = function(_, v) box.Text = v; run(cb, v, false) end, Get = function() return box.Text end }
+			return flags[str]
 		end
 
 		-- multi = true lets the player pick several
@@ -321,6 +399,12 @@ function Library:CreateWindow(config)
 			end
 			local api = {}
 			function api:Get() return value() end
+			function api:Set(v)
+				selected = {}
+				for _, o in ipairs(type(v) == "table" and v or { v }) do selected[o] = true end
+				update(); run(cb, value())
+			end
+			flags[str] = api
 			function api:Refresh(new)
 				options = new
 				for _, item in ipairs(items) do item.button.Visible = false; item.button.Parent = nil end
@@ -372,6 +456,42 @@ function Library:CreateWindow(config)
 			slider(f, "Saturation", 0, 1, s, 0.01, function(x) s = x; update() end)
 			slider(f, "Brightness", 0, 1, v, 0.01, function(x) v = x; update() end)
 			return { Get = function() return color end }
+		end
+
+		function Tab:Divider()
+			local line = make("Frame", { Size = UDim2.new(1, 0, 0, 1), BorderSizePixel = 0 }, page)
+			bind(function(t) line.BackgroundColor3 = t.muted; line.BackgroundTransparency = 0.6 end)
+		end
+		function Tab:Stepper(str, min, max, default, cb)
+			local value = default or min
+			local f = row(str)
+			local line = make("Frame", { Size = UDim2.new(1, 0, 0, 28), BackgroundTransparency = 1 }, f)
+			list(line, 6, true)
+			local minus = button(line, "−", UDim2.fromOffset(36, 28))
+			local shown = text(line, tostring(value), UDim2.fromOffset(60, 28))
+			shown.TextXAlignment = Enum.TextXAlignment.Center
+			local plus = button(line, "+", UDim2.fromOffset(36, 28))
+			local api = {}
+			function api:Set(v) value = math.clamp(v, min, max); shown.Text = tostring(value); run(cb, value) end
+			function api:Get() return value end
+			minus.Activated:Connect(function() api:Set(value - 1) end)
+			plus.Activated:Connect(function() api:Set(value + 1) end)
+			flags[str] = api
+			return api
+		end
+		function Tab:Image(assetId, height)
+			round(make("ImageLabel", { Image = assetId, Size = UDim2.new(1, 0, 0, height or 120),
+				BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Crop }, page))
+		end
+		function Tab:Console(str)
+			local lines = {}
+			local out = text(row(str), "", UDim2.new(1, 0, 0, 0), nil, "muted")
+			out.AutomaticSize = Enum.AutomaticSize.Y
+			return { Log = function(_, message)
+				table.insert(lines, tostring(message))
+				if #lines > 8 then table.remove(lines, 1) end
+				out.Text = table.concat(lines, "\n")
+			end }
 		end
 
 		return Tab
