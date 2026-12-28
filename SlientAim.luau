@@ -20,7 +20,6 @@ local Corporation = {
 local Hostile = { ["Patient"] = true, ["Hostile Forces"] = true }
 local Neutral = { ["Zeta Labs"] = true, ["Medical Staff"] = true, ["Technical Staff"] = true }
 
--- FIX: Instance:HasTag does not exist. Use CollectionService.
 local function hasTag(inst, tag)
     if not inst then return false end
     local ok, res = pcall(function()
