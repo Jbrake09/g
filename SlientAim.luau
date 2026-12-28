@@ -22,10 +22,7 @@ local Neutral = { ["Zeta Labs"] = true, ["Medical Staff"] = true, ["Technical St
 
 local function hasTag(inst, tag)
     if not inst then return false end
-    local ok, res = pcall(function()
-        return CollectionService:HasTag(inst, tag)
-    end)
-    return ok and res == true
+    return CollectionService:HasTag(inst, tag) == true
 end
 
 local function isMutant(player)
@@ -121,7 +118,10 @@ local AA = nil
 local origAdjust = nil
 
 local function start()
-    if AA then return end
+    if AA then
+        CONFIG.Enabled = true
+        return
+    end
     local m = localPlayer:FindFirstChildOfClass("PlayerScripts")
     for _, n in ipairs({"ClientCombatController", "Modules", "AddOns", "AimAssist"}) do
         m = m and m:FindFirstChild(n)
@@ -148,17 +148,10 @@ end
 
 local function stop()
     CONFIG.Enabled = false
-    if AA and origAdjust then
-        AA.AdjustShotDirection = origAdjust
-    end
-    AA = nil
-    origAdjust = nil
 end
 
 local function set(key, value)
-    if CONFIG[key] ~= nil then
-        CONFIG[key] = value
-    end
+    if CONFIG[key] ~= nil then CONFIG[key] = value end
 end
 
 return {
