@@ -22,7 +22,10 @@ local Neutral = { ["Zeta Labs"] = true, ["Medical Staff"] = true, ["Technical St
 
 local function hasTag(inst, tag)
     if not inst then return false end
-    return CollectionService:HasTag(inst, tag) == true
+    local ok, res = pcall(function()
+        return CollectionService:HasTag(inst, tag)
+    end)
+    return ok and res == true
 end
 
 local function isMutant(player)
